@@ -1064,8 +1064,15 @@
   // feedback item (by leading icon) when block_feedback is on. Allow/remove
   // entries must never reuse it (it hides the card). Returns the item, or
   // undefined when no feedback icon matches.
+  //
+  // Video icons: the new FEwhat_to_watch lockup sheet (firstSeen 2026-11-20,
+  // logged-in home feed) renders "Not interested" with imageName HIDE instead
+  // of NOT_INTERESTED. Keep both live: regions/cohorts still ship the old
+  // icon, and HIDE is what carries the feedback token on the new shape.
   function findNativeFeedbackItem(items, isChannel) {
-    const targetIcons = isChannel ? ['REMOVE', 'DELETE'] : ['NOT_INTERESTED', 'DELETE'];
+    const targetIcons = isChannel
+      ? ['REMOVE', 'DELETE']
+      : ['NOT_INTERESTED', 'HIDE', 'DELETE'];
     for (const icon of targetIcons) {
       const item = items.find((i) => {
         const imageName = getObjectByPath(
@@ -1234,7 +1241,9 @@
         if (!endpoint) continue;
 
         const iconType = getObjectByPath(item, 'menuServiceItemRenderer.icon.iconType');
-        if (iconType === 'NOT_INTERESTED' && hasVideo) {
+        // HIDE is the new-surface name for the video "Not interested" row
+        // (see findNativeFeedbackItem); older menus keep NOT_INTERESTED.
+        if ((iconType === 'NOT_INTERESTED' || iconType === 'HIDE') && hasVideo) {
           blockVideoItem.menuServiceItemRenderer.serviceEndpoint = deepClone(endpoint);
         } else if (iconType === 'REMOVE' && hasChannel) {
           channelEndpoint = endpoint;

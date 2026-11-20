@@ -3686,7 +3686,7 @@
   }
 
   function findNativeFeedbackItem(items, isChannel) {
-    const targetIcons = isChannel ? ['REMOVE', 'DELETE'] : ['NOT_INTERESTED', 'DELETE'];
+    const targetIcons = isChannel ? ['REMOVE', 'DELETE'] : ['NOT_INTERESTED', 'HIDE', 'DELETE'];
     for (const icon of targetIcons) {
       const item = items.find((i) => {
         const imageName = getObjectByPath(
@@ -3853,7 +3853,7 @@
         if (!endpoint) continue;
 
         const iconType = getObjectByPath(item, 'menuServiceItemRenderer.icon.iconType');
-        if (iconType === 'NOT_INTERESTED' && hasVideo) {
+        if ((iconType === 'NOT_INTERESTED' || iconType === 'HIDE') && hasVideo) {
           blockVideoItem.menuServiceItemRenderer.serviceEndpoint = deepClone(endpoint);
         } else if (iconType === 'REMOVE' && hasChannel) {
           channelEndpoint = endpoint;
