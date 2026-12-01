@@ -75,6 +75,15 @@ same applies on the watch page: `Block All Channels` under a collaboration
 video blocks every creator listed in its Collaborators dialog, not just the
 first one.
 
+End-screen suggestions are filtered like any other card. The player end-screen
+overlay has two coexisting payload shapes: the watch-next `endScreenVideoRenderer`
+grid and the player-response `endscreenElementRenderer` tiles. Both are matched
+against the Video ID, Video title, Channel ID and Channel name lists where their
+fields exist — video tiles carry a video id and title, and only the overlay's
+CHANNEL tile carries a channel link. In whitelist mode the player-response VIDEO
+and PLAYLIST tiles therefore have nothing to verify against, so they are hidden;
+an allowlisted channel's CHANNEL tile still appears.
+
 With `Show individual creators in collaboration menus` enabled (the default),
 each collaborator also gets a `Block <creator>` entry, which blocks only that
 one channel. Turn the option off to keep a single block-all entry.

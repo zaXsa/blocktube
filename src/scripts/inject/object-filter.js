@@ -385,6 +385,21 @@
     'compactVideoRenderer',
   ]);
 
+  // Content renderers whose channel attribution may legitimately be absent.
+  // Whitelist mode is fail-open for unattributed items (see
+  // matchFieldWhitelist) so structural chrome — tabs, chips, shelves — is not
+  // deleted. End-screen tiles are content, not chrome: the player-response
+  // overlay only attributes its CHANNEL tile, so a fail-open VIDEO/PLAYLIST
+  // tile would keep suggesting a non-allowlisted video after the watched video
+  // ends. Block them when no channel id can be resolved (fail-closed). The
+  // watch-next end-screen shapes are in the set for the same reason: a tile
+  // that lost its byline during a rollout must not leak either.
+  const whitelistRequireChannelRenderers = new Set([
+    'endscreenElementRenderer',
+    'endScreenVideoRenderer',
+    'endScreenPlaylistRenderer',
+  ]);
+
   // Skip fields with nothing to test: undefined paths, non-channelId fields
   // in whitelist mode, and regex props with no entries and no JS filter.
   function shouldSkipField(fieldName, filterPath, filterEntries, whitelistMode) {
@@ -520,6 +535,18 @@
       return false;
 
     const whitelistMode = !!opts[OPT.WHITELIST_MODE];
+    // Fail-closed for content renderers that cannot prove attribution (see
+    // whitelistRequireChannelRenderers). Must run before the field scan: a
+    // renderer without a channelId path would otherwise fall through as
+    // allowed.
+    if (
+      whitelistMode &&
+      whitelistRequireChannelRenderers.has(rendererKey) &&
+      resolveFieldValue(obj, filterPaths.channelId, 'channelId', rendererKey) === undefined
+    ) {
+      matchedFilterField = { name: 'channelId', filter: '(not allowlisted)' };
+      return true;
+    }
     let doBlock = scanFilterFields(
       filterPaths,
       obj,

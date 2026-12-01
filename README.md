@@ -143,6 +143,10 @@ Discard, and an `Unsaved changes` flag):
   watch-progress rules, and the custom JavaScript filter do nothing, but
   everything is preserved and applies again when you switch the mode off.
   Section-level toggles (Shorts / Movies / Mixes / Chips-shelves) still apply.  
+  End-screen suggestions are hidden as well: the player-end-screen overlay's
+  video and playlist tiles carry no channel id, so whitelist mode hides them
+  rather than show a suggestion it cannot verify (allowlisted channel tiles
+  still appear).  
   Warning: with a small allowlist feeds can look short or sparse. BlockTube
   detects a feed that filtering left shorter than the viewport and asks
   YouTube to load the next batch for you (bounded — it stops as soon as the

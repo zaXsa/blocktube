@@ -53,6 +53,11 @@
     'richSectionRenderer',
     'watchNextEndScreenRenderer',
     'endScreen',
+    // Player-response end-screen overlay (see endscreenElementRenderer rule).
+    // Lowercase `endscreen`/`endscreenRenderer` are a different shape from the
+    // watch-next `endScreen` above; keep both (see AGENTS.md "additive" rule).
+    'endscreen',
+    'endscreenRenderer',
   ];
   const collapseableContainersSet = new Set(collapseableContainers);
 
@@ -148,6 +153,29 @@
     'contentImage.collectionThumbnailViewModel.primaryThumbnail.thumbnailViewModel.overlays.thumbnailOverlayBadgeViewModel.thumbnailBadges.thumbnailBadgeViewModel.icon.sources.clientResource.imageName';
   const LOCKUP_GENERATED_BADGE_ICONS = new Set(['MIX', 'COURSE']);
 
+  // Player end-screen overlay (first seen 2026-11-29, watch page): the player
+  // response's `endscreen.endscreenRenderer.elements[]` carries
+  // `endscreenElementRenderer` tiles (style VIDEO/PLAYLIST/CHANNEL), distinct
+  // from the watch-next `endScreenVideoRenderer` shape fixed earlier.
+  //
+  // Only the CHANNEL tile has a browseEndpoint; VIDEO and PLAYLIST tiles carry
+  // no channel attribution, so a channel filter can hide channel tiles but not
+  // video/playlist tiles, and whitelist mode fails closed on those (see
+  // whitelistRequireChannelRenderers in object-filter.js) instead of showing an
+  // unverifiable suggestion. No menu entry: these tiles have no `menu`/sheet
+  // for a context entry to live in, so they stay out of contextMenuObjects.
+  // A CHANNEL tile's `title` is the channel name, not a video/playlist title;
+  // route it to channelName only (same split as channelRenderer) so a title
+  // keyword cannot hide a channel tile by its name.
+  const isChannelTile = (tile) => tile.style === 'CHANNEL';
+  const endScreenElementPaths = paths({
+    videoId: 'endpoint.watchEndpoint.videoId',
+    title: (tile) => (isChannelTile(tile) ? undefined : tile.title),
+    channelId: 'endpoint.browseEndpoint.browseId',
+    channelName: (tile) => (isChannelTile(tile) ? tile.title : undefined),
+    vidLength: 'thumbnailOverlays.thumbnailOverlayTimeStatusRenderer.text',
+  });
+
   const filterRules = {
     main: {
       // Feed and watch-page video cards
@@ -177,6 +205,7 @@
       playlistVideoRenderer: paths(baseRules),
       endScreenVideoRenderer: paths(baseRules),
       endScreenPlaylistRenderer: paths(baseRules),
+      endscreenElementRenderer: endScreenElementPaths,
       gridPlaylistRenderer: paths(baseRules),
 
       // Community posts
@@ -427,6 +456,10 @@
       statementBannerRenderer: paths({}),
     },
     ytPlayer: {
+      // Player-response end-screen tiles (see endScreenElementPaths). The
+      // player response is filtered with this rule set, not `main`, so the
+      // rule must exist in both.
+      endscreenElementRenderer: endScreenElementPaths,
       args: paths(
         {
           videoId: ['video_id', 'raw_player_response.videoDetails.videoId'],

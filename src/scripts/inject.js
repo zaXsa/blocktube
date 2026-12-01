@@ -139,6 +139,8 @@
     'richSectionRenderer',
     'watchNextEndScreenRenderer',
     'endScreen',
+    'endscreen',
+    'endscreenRenderer',
   ];
   const collapseableContainersSet = new Set(collapseableContainers);
 
@@ -217,6 +219,15 @@
     'contentImage.collectionThumbnailViewModel.primaryThumbnail.thumbnailViewModel.overlays.thumbnailOverlayBadgeViewModel.thumbnailBadges.thumbnailBadgeViewModel.icon.sources.clientResource.imageName';
   const LOCKUP_GENERATED_BADGE_ICONS = new Set(['MIX', 'COURSE']);
 
+  const isChannelTile = (tile) => tile.style === 'CHANNEL';
+  const endScreenElementPaths = paths({
+    videoId: 'endpoint.watchEndpoint.videoId',
+    title: (tile) => (isChannelTile(tile) ? undefined : tile.title),
+    channelId: 'endpoint.browseEndpoint.browseId',
+    channelName: (tile) => (isChannelTile(tile) ? tile.title : undefined),
+    vidLength: 'thumbnailOverlays.thumbnailOverlayTimeStatusRenderer.text',
+  });
+
   const filterRules = {
     main: {
       compactMovieRenderer: paths({
@@ -245,6 +256,7 @@
       playlistVideoRenderer: paths(baseRules),
       endScreenVideoRenderer: paths(baseRules),
       endScreenPlaylistRenderer: paths(baseRules),
+      endscreenElementRenderer: endScreenElementPaths,
       gridPlaylistRenderer: paths(baseRules),
 
       postRenderer: paths({
@@ -460,6 +472,7 @@
       statementBannerRenderer: paths({}),
     },
     ytPlayer: {
+      endscreenElementRenderer: endScreenElementPaths,
       args: paths(
         {
           videoId: ['video_id', 'raw_player_response.videoDetails.videoId'],
@@ -1451,6 +1464,12 @@
     'compactVideoRenderer',
   ]);
 
+  const whitelistRequireChannelRenderers = new Set([
+    'endscreenElementRenderer',
+    'endScreenVideoRenderer',
+    'endScreenPlaylistRenderer',
+  ]);
+
   function shouldSkipField(fieldName, filterPath, filterEntries, whitelistMode) {
     if (filterPath === undefined) return true;
     if (whitelistMode && fieldName !== 'channelId') return true;
@@ -1557,6 +1576,14 @@
       return false;
 
     const whitelistMode = !!opts[OPT.WHITELIST_MODE];
+    if (
+      whitelistMode &&
+      whitelistRequireChannelRenderers.has(rendererKey) &&
+      resolveFieldValue(obj, filterPaths.channelId, 'channelId', rendererKey) === undefined
+    ) {
+      matchedFilterField = { name: 'channelId', filter: '(not allowlisted)' };
+      return true;
+    }
     let doBlock = scanFilterFields(
       filterPaths,
       obj,
