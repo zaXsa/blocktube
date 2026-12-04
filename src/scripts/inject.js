@@ -862,13 +862,47 @@
     return undefined;
   }
 
+  const AVATAR_STACK_LINK_PATHS = [
+    'avatarStack.avatarStackViewModel.text.commandRuns.onTap.innertubeCommand.browseEndpoint.browseId',
+    'avatarStack.avatarStackViewModel.avatars.decoratedAvatarViewModel.rendererContext.commandContext.onTap.innertubeCommand.browseEndpoint.browseId',
+  ];
+
+  function partChannelText(part) {
+    const stack = getObjectByPath(part, 'avatarStack.avatarStackViewModel');
+    const stackName = channelTextOf(stack && stack.text);
+    if (stackName !== undefined) return stackName;
+    return channelTextOf(part.text);
+  }
+
   function partHasChannelLink(part) {
+    if (getObjectByPath(part, 'avatarStack.avatarStackViewModel') !== undefined) {
+      for (let i = 0; i < AVATAR_STACK_LINK_PATHS.length; i += 1) {
+        const stackLinkId = getObjectByPath(part, AVATAR_STACK_LINK_PATHS[i]);
+        if (typeof stackLinkId === 'string' && BROWSE_ID_RE.test(stackLinkId)) return true;
+      }
+    }
     const linkId = getObjectByPath(part, PART_LINK_PATH);
     return typeof linkId === 'string' && BROWSE_ID_RE.test(linkId);
   }
 
   function isBarePart(part) {
     return part.accessibilityLabel === undefined && part.leadingIcon === undefined;
+  }
+
+  const LOCKUP_CHANNEL_ROW_TYPES = new Set(['METADATA_ROW_CONTENT_TYPE_BYLINE']);
+
+  function lockupRowIsChannelCandidate(row) {
+    const contentType = getObjectByPath(row, 'lockupContentMetadataRowExtension.contentType');
+    if (typeof contentType !== 'string') return true;
+    return LOCKUP_CHANNEL_ROW_TYPES.has(contentType);
+  }
+
+  function lockupChannelRows(rows) {
+    const out = [];
+    for (let i = 0; i < rows.length; i += 1) {
+      if (lockupRowIsChannelCandidate(rows[i])) out.push(rows[i]);
+    }
+    return out;
   }
 
   function findPartName(rows, isMatch) {
@@ -878,7 +912,7 @@
       for (let j = 0; j < parts.length; j += 1) {
         const part = parts[j];
         if (!part || typeof part !== 'object' || !isMatch(part)) continue;
-        const name = channelTextOf(part.text);
+        const name = partChannelText(part);
         if (name !== undefined) return name;
       }
     }
@@ -898,7 +932,7 @@
     if (partRows.length < 2) return undefined;
     const first = partRows[0][0];
     if (!first || typeof first !== 'object') return undefined;
-    return channelTextOf(first.text);
+    return partChannelText(first);
   }
 
   function lockupBareChannelName(rows) {
@@ -917,11 +951,12 @@
   function lockupChannelName(renderer) {
     const rows = getObjectByPath(renderer, lockupMetadataContent);
     if (Array.isArray(rows)) {
-      const linked = lockupLinkedChannelName(rows);
+      const channelRows = lockupChannelRows(rows);
+      const linked = lockupLinkedChannelName(channelRows);
       if (linked !== undefined) return linked;
-      const positional = lockupFirstRowChannelName(rows);
+      const positional = lockupFirstRowChannelName(channelRows);
       if (positional !== undefined) return positional;
-      const bare = lockupBareChannelName(rows);
+      const bare = lockupBareChannelName(channelRows);
       if (bare !== undefined) return bare;
     }
     const stackNames = getCollaboratorChannelNames(renderer);
