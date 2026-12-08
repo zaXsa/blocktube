@@ -32,6 +32,22 @@ function renderWhitelist(whitelistCheckbox, state) {
   whitelistCheckbox.checked = state;
 }
 
+// The popup switches are optional: General's "Hide popup switches" option
+// removes the enable/disable and whitelist rows from the popup, so those
+// changes happen only on the options page. Off by default — the popup controls
+// are convenient, and anyone can still disable the extension from the browser's
+// extensions page. Independent of the UI password. Re-evaluated on storage
+// changes, so toggling the option converges without a reopen.
+function applyPopupSwitchOption(enableRow, whitelistRow, storageData) {
+  const hidden = !!(
+    storageData &&
+    storageData.options &&
+    storageData.options[BLOCKTUBE_CONSTS.OPTIONS.HIDE_POPUP_SWITCHES]
+  );
+  if (enableRow) enableRow.hidden = hidden;
+  if (whitelistRow) whitelistRow.hidden = hidden;
+}
+
 // Resolve the UI theme: stored preference wins, otherwise the OS scheme
 // (light when matchMedia is unavailable).
 function resolveUiTheme(storageTheme) {
@@ -49,30 +65,40 @@ function detectColorScheme() {
 
 // Converge the popup switches when storage changes (options-page saves
 // arrive here via onChanged, so both surfaces stay in sync).
-function handleStorageChanges(checkbox, statusText, whitelistCheckbox, changes) {
+function handleStorageChanges(
+  checkbox,
+  statusText,
+  whitelistCheckbox,
+  enableRow,
+  whitelistRow,
+  changes,
+) {
   if (Object.hasOwn(changes, BLOCKTUBE_CONSTS.MESSAGES.ENABLED_KEY)) {
     renderToggle(checkbox, statusText, !!changes.enabled.newValue);
   }
   // Whitelist flag lives inside storageData.options (same flag the options
   // page binds via OPTION_BINDINGS); converge so both surfaces stay in sync.
+  // The same blob carries the hide-popup-switches option, so re-apply row
+  // visibility here too.
   if (Object.hasOwn(changes, BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY)) {
     const next = changes[BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY].newValue;
     if (next && next.options) {
       renderWhitelist(whitelistCheckbox, !!next.options[BLOCKTUBE_CONSTS.OPTIONS.WHITELIST_MODE]);
     }
+    applyPopupSwitchOption(enableRow, whitelistRow, next);
   }
 }
 
-// Restore the switch states from storage; a uiPass flag means the options
-// page should open instead (first-run handoff).
-function restoreSwitchStates(checkbox, statusText, whitelistCheckbox, result) {
-  if (result[BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY]?.uiPass) {
-    if (chrome.runtime.openOptionsPage) {
-      chrome.runtime.openOptionsPage();
-      window.close();
-    }
-  }
-
+// Restore the switch states from storage and hide the rows when the
+// hide-popup-switches option is on (see applyPopupSwitchOption).
+function restoreSwitchStates(
+  checkbox,
+  statusText,
+  whitelistCheckbox,
+  enableRow,
+  whitelistRow,
+  result,
+) {
   renderToggle(
     checkbox,
     statusText,
@@ -87,6 +113,7 @@ function restoreSwitchStates(checkbox, statusText, whitelistCheckbox, result) {
       BLOCKTUBE_CONSTS.OPTIONS.WHITELIST_MODE
     ],
   );
+  applyPopupSwitchOption(enableRow, whitelistRow, result[BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY]);
 }
 
 // Enable switch + options button: persist the toggle (reloading so the new
@@ -214,18 +241,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const checkbox = document.getElementById('toggle-extension');
   const statusText = document.getElementById('status-text');
   const whitelistCheckbox = document.getElementById('toggle-whitelist');
+  const enableRow = document.getElementById('enable-row');
+  const whitelistRow = document.getElementById('whitelist-row');
   const permissionWarning = document.getElementById('permission-warning');
 
   detectColorScheme();
 
   chrome.storage.onChanged.addListener((changes) =>
-    handleStorageChanges(checkbox, statusText, whitelistCheckbox, changes),
+    handleStorageChanges(checkbox, statusText, whitelistCheckbox, enableRow, whitelistRow, changes),
   );
 
   // Restore the switch states from storage
   readLocalStorage(
     [BLOCKTUBE_CONSTS.MESSAGES.ENABLED_KEY, BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY],
-    (result) => restoreSwitchStates(checkbox, statusText, whitelistCheckbox, result),
+    (result) =>
+      restoreSwitchStates(checkbox, statusText, whitelistCheckbox, enableRow, whitelistRow, result),
   );
 
   wireStaticControls(checkbox);

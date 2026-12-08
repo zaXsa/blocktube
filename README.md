@@ -17,6 +17,7 @@ Filter and block unwanted content from YouTube™.
 * Blocked playlist rows are neutered in place; autoplay can advance to the next video on block when enabled
 * Block the Explore page (Trending + Explore)
 * Protect extension options with a password
+* One General option hides the popup's enable/disable and whitelist switches, so both can only be changed on the options page
 * Filtering hooks network data before render; Shorts covers, comment menus, and toasts apply at the DOM layer
 * Advanced blocking via custom JavaScript filter (`video`, `objectType`, forced off in whitelist mode) — see below
 
@@ -49,7 +50,7 @@ puzzle-piece menu — right-click the icon there and **Pin to Toolbar**.
 Sidebar sections, one panel at a time (header shows entry counts, Save /
 Discard, and an `Unsaved changes` flag):
 
-* **General** — theme, password, blocked-message text, hide-by-watch-progress, runtime allow/block range, whitelist switch, and checkboxes (Explore/Mixes/Movies/Chips-shelves/Shorts blocks, autoplay-next, direct-access and history opt-outs, feedback, playback tweaks, menu entries, Ctrl+S shortcut).
+* **General** — extension enabled switch, theme, password, hide-popup-switches option, blocked-message text, hide-by-watch-progress, runtime allow/block range, whitelist switch, and checkboxes (Explore/Mixes/Movies/Chips-shelves/Shorts blocks, autoplay-next, direct-access and history opt-outs, feedback, playback tweaks, menu entries, Ctrl+S shortcut).
 * **Channel ID / Video ID / Channel Name / Video Title / Comments** — each
   list as a searchable table (one row per entry with its date, source, and
   an editable label; single-click remove; paging for large lists) plus a
@@ -62,7 +63,7 @@ Discard, and an `Unsaved changes` flag):
 * **Advanced** — the custom JavaScript filter behind `Enable advanced
   blocking`.
 * **Whitelist** — visible only while whitelist mode is on (the switch lives
-  in `General` and in the popup). Same searchable table + `Raw list` toggle
+  in `General`, and in the popup unless Hide popup switches is on). Same searchable table + `Raw list` toggle
   as the other ID panels: one channel ID per row with its date, source, and
   an editable label, plus an `Add` box; an empty allowlist hides everything
   with a channel (the panel says so until you add one). While the mode

@@ -73,6 +73,12 @@ button.options-button {
   margin-bottom: 15px;
 }
 
+/* `hidden` must win over the flex display above: the UA [hidden] rule loses
+   to an author-styled display, so the password lock would otherwise do nothing. */
+.toggle-row[hidden] {
+  display: none;
+}
+
 .status-text {
   margin-left: 10px;
   font-size: 14px;

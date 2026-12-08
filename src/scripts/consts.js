@@ -37,6 +37,7 @@
       VIDLENGTH_TYPE: 'vidLength_type',
       PERCENT_WATCHED_HIDE: 'percent_watched_hide',
       WHITELIST_MODE: 'whitelist_mode',
+      HIDE_POPUP_SWITCHES: 'hide_popup_switches',
       MENU_ALLOW_CHANNEL: 'menu_allow_channel',
       MENU_BLOCK_CHANNEL: 'menu_block_channel',
       MENU_BLOCK_VIDEO: 'menu_block_video',

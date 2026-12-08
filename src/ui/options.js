@@ -11,6 +11,10 @@
 
   const jsEditors = {};
   let isLoggedIn = false;
+  // Root-level `enabled` flag (separate from the storageData blob). Mirrors the
+  // storage key the popup switch writes; the General panel now owns the same
+  // toggle so it stays reachable when the popup switches are hidden.
+  let extensionEnabled = true;
   // Shallow placeholder for storageData while the options page boots. The
   // full options schema lives in src/scripts/background.js (DEFAULT_OPTIONS,
   // its source of truth); saveForm() below writes every option key into
@@ -68,6 +72,7 @@
     { id: 'save_shortcut',         path: `options.${OPT.SAVE_SHORTCUT}`,        type: 'checkbox', default: false },
     { id: 'enable_javascript',     path: `options.${OPT.ENABLE_JAVASCRIPT}`,    type: 'checkbox', default: false },
     { id: 'whitelist_mode',        path: `options.${OPT.WHITELIST_MODE}`,       type: 'checkbox', default: false },
+    { id: 'hide_popup_switches',   path: `options.${OPT.HIDE_POPUP_SWITCHES}`,  type: 'checkbox', default: false },
 
     // text/select
     { id: 'block_message',  path: `options.${OPT.BLOCK_MESSAGE}`,  type: 'text',   default: ''      },
@@ -122,20 +127,34 @@
   }
 
   function loadData() {
-    chrome.storage.local.get('storageData', (data) => {
-      if (Object.keys(data).length > 0) {
-        storageData = data.storageData;
-      }
-      detectColorScheme();
-      checkForLogin();
-    });
+    chrome.storage.local.get(
+      [BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY, BLOCKTUBE_CONSTS.MESSAGES.ENABLED_KEY],
+      (data) => {
+        if (data[BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY]) {
+          storageData = data[BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY];
+        }
+        // Missing flag (default install) reads as enabled, matching the popup.
+        extensionEnabled =
+          data[BLOCKTUBE_CONSTS.MESSAGES.ENABLED_KEY] === undefined
+            ? true
+            : !!data[BLOCKTUBE_CONSTS.MESSAGES.ENABLED_KEY];
+        detectColorScheme();
+        checkForLogin();
+      },
+    );
   }
 
   function saveData(label = undefined) {
     if (!isLoggedIn) return;
-    chrome.storage.local.set({ storageData }, () => {
-      if (label !== undefined) setLabel(label, 'Options Saved');
-    });
+    chrome.storage.local.set(
+      {
+        [BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY]: storageData,
+        [BLOCKTUBE_CONSTS.MESSAGES.ENABLED_KEY]: extensionEnabled,
+      },
+      () => {
+        if (label !== undefined) setLabel(label, 'Options Saved');
+      },
+    );
   }
 
   function setByPath(obj, path, value) {
@@ -186,6 +205,8 @@
         setByPath(storageData, b.path, el.value);
       }
     });
+
+    extensionEnabled = $('extension_enabled').checked;
 
     saveData('status_save');
     detectColorScheme();
@@ -278,6 +299,8 @@
     ensureWhitelistArray();
     populateFilterEditors(obj);
     OPTION_BINDINGS.forEach((b) => applyOptionBinding(b, obj));
+    // Root-level flag, not part of OPTION_BINDINGS (those write into storageData).
+    $('extension_enabled').checked = extensionEnabled;
 
     if ($('enable_javascript').checked) {
       $('advanced_tab').style.removeProperty('display');
@@ -1811,6 +1834,15 @@
   // and panel visibility without touching unsaved editor content.
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes) => {
+      // Root-level enable flag: converge the General checkbox when another
+      // surface writes it (e.g. the popup with no password set).
+      if (has.call(changes, BLOCKTUBE_CONSTS.MESSAGES.ENABLED_KEY)) {
+        extensionEnabled = !!changes[BLOCKTUBE_CONSTS.MESSAGES.ENABLED_KEY].newValue;
+        const enabledEl = $('extension_enabled');
+        if (enabledEl && enabledEl.checked !== extensionEnabled) {
+          enabledEl.checked = extensionEnabled;
+        }
+      }
       const key = BLOCKTUBE_CONSTS.MESSAGES.STORAGE_KEY;
       if (!has.call(changes, key)) return;
       const next = changes[key] && changes[key].newValue;

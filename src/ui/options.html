@@ -97,8 +97,16 @@
           </div>
           <div class="multi-column-content">
           <div>
+            <input id="extension_enabled" type="checkbox" />
+            <label for="extension_enabled">Extension enabled <span class="tooltip" title="When off, BlockTube does nothing. Also available from the toolbar popup unless General's Hide popup switches option removes it.">?</span></label>
+          </div>
+          <div>
             <input id="whitelist_mode" type="checkbox" />
             <label for="whitelist_mode">Whitelist <span class="tooltip" title="When on, only allowlisted channels show; other filters are bypassed, not deleted. Manage the allowlist in the Whitelist panel.">?</span></label>
+          </div>
+          <div>
+            <input id="hide_popup_switches" type="checkbox" />
+            <label for="hide_popup_switches">Hide popup switches <span class="tooltip" title="Hide the enable/disable and whitelist switches from the toolbar popup; change both here instead. Off keeps them convenient. Works with or without a UI password.">?</span></label>
           </div>
           <div>
             <input id="disable_mixes" type="checkbox" />
