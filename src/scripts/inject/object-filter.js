@@ -633,9 +633,26 @@
     );
   }
 
+  // Search also grows query shelves such as title = the query, subtitle =
+  // "Trending" (first seen 2026-12-08, search results). They share the plain
+  // shelfRenderer shape with "People also search for" (subtitled search
+  // carousel), while legitimate channel shelves ("Latest from X", "New
+  // Uploads", "Popular videos") carry no subtitle. Requiring the subtitle AND
+  // a horizontal grid-video carousel keeps the localized subtitle text out of
+  // the decision.
+  function isSubtitledSearchCarousel(obj) {
+    const subtitle = flattenRuns(getObjectByPath(obj, 'subtitle'));
+    if (typeof subtitle !== 'string' || subtitle.trim() === '') return false;
+    return (
+      getObjectByPath(obj, 'content.horizontalListRenderer.items[0].gridVideoRenderer') !==
+      undefined
+    );
+  }
+
   function matchesChipsShelf(obj, rendererKey) {
     if (CHIPS_SHELF_RENDERERS.has(rendererKey)) return true;
-    if (rendererKey === 'shelfRenderer') return isPeopleAlsoSearchForShelf(obj);
+    if (rendererKey === 'shelfRenderer')
+      return isPeopleAlsoSearchForShelf(obj) || isSubtitledSearchCarousel(obj);
     return false;
   }
 

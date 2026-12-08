@@ -1690,9 +1690,19 @@
     );
   }
 
+  function isSubtitledSearchCarousel(obj) {
+    const subtitle = flattenRuns(getObjectByPath(obj, 'subtitle'));
+    if (typeof subtitle !== 'string' || subtitle.trim() === '') return false;
+    return (
+      getObjectByPath(obj, 'content.horizontalListRenderer.items[0].gridVideoRenderer') !==
+      undefined
+    );
+  }
+
   function matchesChipsShelf(obj, rendererKey) {
     if (CHIPS_SHELF_RENDERERS.has(rendererKey)) return true;
-    if (rendererKey === 'shelfRenderer') return isPeopleAlsoSearchForShelf(obj);
+    if (rendererKey === 'shelfRenderer')
+      return isPeopleAlsoSearchForShelf(obj) || isSubtitledSearchCarousel(obj);
     return false;
   }
 
